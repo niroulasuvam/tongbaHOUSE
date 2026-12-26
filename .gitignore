@@ -1,0 +1,38 @@
+# Local notes and credentials (never commit)
+CREDENTIALS.md
+SPRINTS.md
+
+# Environment files and secrets
+.env
+.env.*
+!.env.example
+config.env
+*.pem
+*.key
+*.keystore
+*.jks
+key.properties
+google-services.json
+GoogleService-Info.plist
+client_secret*.json
+
+# Build output
+build/
+**/android/build/
+dist/
+node_modules/
+coverage/
+
+# Backend runtime uploads
+liquor_shop_backend/uploads/
+
+# Editor / OS files
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
+
+# Logs and analyzer dumps
+*.log
+analyze_output.txt
