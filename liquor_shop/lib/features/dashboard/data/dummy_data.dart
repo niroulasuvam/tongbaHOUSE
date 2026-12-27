@@ -43,6 +43,32 @@ class DummyProduct {
   final bool isPopular;
   final bool isNew;
   final String image;
+
+  /// Short dummy description, based on the category.
+  String get description => switch (category) {
+    'Whiskey' => 'A smooth, oak-aged whiskey with notes of honey, vanilla and a warm, lingering finish.',
+    'Vodka' => 'Crystal clear vodka, filtered through glacier water for a clean and crisp taste.',
+    'Rum' => 'Rich dark rum with hints of caramel, molasses and gentle spice.',
+    'Wine' => 'Grown in the high valleys of Nepal, balanced with fresh fruit and a soft finish.',
+    'Beer' => 'A crisp, refreshing lager brewed locally in small batches.',
+    _ => 'A traditional Nepali drink, made the way it has been for generations.',
+  };
+}
+
+class DummyNotification {
+  const DummyNotification({
+    required this.title,
+    required this.message,
+    required this.time,
+    required this.icon,
+    this.unread = false,
+  });
+
+  final String title;
+  final String message;
+  final String time;
+  final IconData icon;
+  final bool unread;
 }
 
 class DummyCartItem {
@@ -55,11 +81,7 @@ class DummyCartItem {
 }
 
 class DummyUser {
-  const DummyUser({
-    required this.fullName,
-    required this.email,
-    required this.memberSince,
-  });
+  const DummyUser({required this.fullName, required this.email, required this.memberSince});
 
   final String fullName;
   final String email;
@@ -212,6 +234,37 @@ class DummyData {
   static int get cartVat => (cartSubtotal * vatRate).round();
 
   static int get cartTotal => cartSubtotal + cartVat + deliveryFee;
+
+  static const List<DummyNotification> notifications = [
+    DummyNotification(
+      title: 'New Year Offer',
+      message: 'Use code NEWYEAR15 for 15% off all whiskey.',
+      time: '2h ago',
+      icon: Icons.local_offer_outlined,
+      unread: true,
+    ),
+    DummyNotification(
+      title: 'New arrival',
+      message: 'Mustang Valley Red is now available.',
+      time: '5h ago',
+      icon: Icons.new_releases_outlined,
+      unread: true,
+    ),
+    DummyNotification(
+      title: 'Order delivered',
+      message: 'Your order #TH1024 has been delivered.',
+      time: 'Yesterday',
+      icon: Icons.local_shipping_outlined,
+    ),
+    DummyNotification(
+      title: 'Welcome to Tongba House',
+      message: 'Thanks for joining! Explore our premium collection.',
+      time: '3 days ago',
+      icon: Icons.celebration_outlined,
+    ),
+  ];
+
+  static int get unreadNotifications => notifications.where((n) => n.unread).length;
 
   static const DummyUser user = DummyUser(
     fullName: 'Tongba Customer',

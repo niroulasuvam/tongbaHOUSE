@@ -3,7 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:liquor_shop/features/auth/presentation/view_model/auth_viewmodel.dart';
 import '../../../../../theme/theme.dart';
 import '../../../data/dummy_data.dart';
+import '../../providers/dashboard_tab_provider.dart';
 import '../../widgets/product_card.dart';
+import '../notifications_view.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
@@ -31,9 +33,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final user = ref.watch(authViewModelProvider).user;
     final firstName = (user?.displayName ?? '').split(' ').first;
     final textTheme = Theme.of(context).textTheme;
-    final newArrivals = _selectedCategory == null
-        ? DummyData.newArrivals
-        : DummyData.byCategory(_selectedCategory);
+    final newArrivals = _selectedCategory == null ? DummyData.newArrivals : DummyData.byCategory(_selectedCategory);
 
     return SafeArea(
       child: CustomScrollView(
@@ -53,10 +53,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                           children: [
                             Text('Welcome back', style: textTheme.bodyMedium?.copyWith(color: AppTheme.textMuted)),
                             const SizedBox(height: 2),
-                            Text(
-                              firstName.isEmpty ? 'Hello!' : 'Hello, $firstName',
-                              style: textTheme.headlineSmall,
-                            ),
+                            Text(firstName.isEmpty ? 'Hello!' : 'Hello, $firstName', style: textTheme.headlineSmall),
                           ],
                         ),
                       ),
@@ -111,9 +108,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           ),
 
           // Popular (horizontal list)
-          const SliverPadding(
-            padding: EdgeInsets.fromLTRB(24, 24, 24, 12),
-            sliver: SliverToBoxAdapter(child: SectionHeader(title: 'Popular', action: 'See all')),
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(24, 16, 24, 4),
+            sliver: SliverToBoxAdapter(
+              child: SectionHeader(
+                title: 'Popular',
+                action: 'See all',
+                onActionTap: () => ref.read(dashboardTabProvider.notifier).select(DashboardTab.discover),
+              ),
+            ),
           ),
           SliverToBoxAdapter(
             child: SizedBox(
@@ -131,9 +134,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           // New arrivals (grid), or the selected category
           SliverPadding(
             padding: const EdgeInsets.fromLTRB(24, 24, 24, 12),
-            sliver: SliverToBoxAdapter(
-              child: SectionHeader(title: _selectedCategory ?? 'New Arrivals'),
-            ),
+            sliver: SliverToBoxAdapter(child: SectionHeader(title: _selectedCategory ?? 'New Arrivals')),
           ),
           SliverPadding(
             padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
@@ -159,11 +160,26 @@ class _NotificationBell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: 44,
-      height: 44,
-      decoration: const BoxDecoration(shape: BoxShape.circle, color: AppTheme.darkFieldFill),
-      child: const Center(child: Icon(Icons.notifications_outlined, color: AppTheme.textPrimary)),
+    return Material(
+      color: AppTheme.darkFieldFill,
+      shape: const CircleBorder(),
+      child: InkWell(
+        customBorder: const CircleBorder(),
+        onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const NotificationsView())),
+        child: SizedBox(
+          width: 44,
+          height: 44,
+          child: Center(
+            child: Badge(
+              isLabelVisible: DummyData.unreadNotifications > 0,
+              label: Text('${DummyData.unreadNotifications}'),
+              backgroundColor: AppTheme.primaryColor,
+              textColor: AppTheme.onPrimary,
+              child: const Icon(Icons.notifications_outlined, color: AppTheme.textPrimary),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
@@ -195,8 +211,10 @@ class _PromoBanner extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Text(promo.title.toUpperCase(),
-                    style: textTheme.labelMedium?.copyWith(color: AppTheme.primaryColor, letterSpacing: 1.2)),
+                Text(
+                  promo.title.toUpperCase(),
+                  style: textTheme.labelMedium?.copyWith(color: AppTheme.primaryColor, letterSpacing: 1.2),
+                ),
                 const SizedBox(height: 6),
                 Text(promo.subtitle, style: textTheme.titleLarge),
                 const SizedBox(height: 10),
@@ -206,8 +224,10 @@ class _PromoBanner extends StatelessWidget {
                     borderRadius: BorderRadius.circular(8),
                     border: Border.all(color: AppTheme.primaryColor),
                   ),
-                  child: Text('Code: ${promo.code}',
-                      style: textTheme.labelMedium?.copyWith(color: AppTheme.primaryColor)),
+                  child: Text(
+                    'Code: ${promo.code}',
+                    style: textTheme.labelMedium?.copyWith(color: AppTheme.primaryColor),
+                  ),
                 ),
               ],
             ),
