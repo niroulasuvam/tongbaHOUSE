@@ -2,23 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:liquor_shop/features/auth/presentation/view_model/auth_viewmodel.dart';
 import '../../../../../theme/theme.dart';
-
-class _NotificationBell extends StatelessWidget {
-  const _NotificationBell();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 44,
-      height: 44,
-      decoration: const BoxDecoration(
-        shape: BoxShape.circle,
-        color: AppTheme.darkFieldFill,
-      ),
-      child: const Center(child: Icon(Icons.notifications_outlined, color: AppTheme.textPrimary)),
-    );
-  }
-}
+import '../../../data/dummy_data.dart';
+import '../../widgets/product_card.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
@@ -28,6 +13,8 @@ class HomeScreen extends ConsumerStatefulWidget {
 }
 
 class _HomeScreenState extends ConsumerState<HomeScreen> {
+  String? _selectedCategory;
+
   @override
   void initState() {
     super.initState();
@@ -39,239 +26,195 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     }
   }
 
-  // Helper to load the specific PNG safely
-  Widget _buildBottleImage({double? height, double? width}) {
-    return Image.asset(
-      'assets/images/Liquor-Bottle-PNG-Cutout.png',
-      fit: BoxFit.contain, // Use contain so the whole bottle is visible
-      height: height,
-      width: width,
-      errorBuilder: (context, error, stackTrace) {
-        // Fallback if image is missing from assets
-        return Icon(Icons.local_bar, size: height ?? 50, color: AppTheme.textMuted);
-      },
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final user = ref.watch(authViewModelProvider).user;
     final firstName = (user?.displayName ?? '').split(' ').first;
+    final textTheme = Theme.of(context).textTheme;
+    final newArrivals = _selectedCategory == null
+        ? DummyData.newArrivals
+        : DummyData.byCategory(_selectedCategory);
+
     return SafeArea(
-      child: SingleChildScrollView(
-        child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Header
-          Padding(
-            padding: const EdgeInsets.fromLTRB(24, 32, 24, 16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      firstName.isEmpty ? 'Hello!' : 'Hello, $firstName',
-                      style: const TextStyle(
-                        fontSize: 28,
-                        fontWeight: FontWeight.bold,
-                        color: AppTheme.textPrimary,
+      child: CustomScrollView(
+        slivers: [
+          // Greeting and search
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
+            sliver: SliverToBoxAdapter(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('Welcome back', style: textTheme.bodyMedium?.copyWith(color: AppTheme.textMuted)),
+                            const SizedBox(height: 2),
+                            Text(
+                              firstName.isEmpty ? 'Hello!' : 'Hello, $firstName',
+                              style: textTheme.headlineSmall,
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
-                    const _NotificationBell(),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                Container(
-                  decoration: BoxDecoration(
-                    color: AppTheme.darkFieldFill,
-                    borderRadius: BorderRadius.circular(12),
+                      const _NotificationBell(),
+                    ],
                   ),
-                  child: TextField(
-                    style: const TextStyle(color: AppTheme.textPrimary),
-                    decoration: const InputDecoration(
+                  const SizedBox(height: 16),
+                  const TextField(
+                    decoration: InputDecoration(
                       hintText: 'Search premium spirits...',
-                      hintStyle: TextStyle(color: AppTheme.textMuted),
                       prefixIcon: Icon(Icons.search, color: AppTheme.textMuted),
-                      border: InputBorder.none,
                       contentPadding: EdgeInsets.symmetric(vertical: 12),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
+          ),
+
+          // Featured promo banner
+          const SliverPadding(
+            padding: EdgeInsets.symmetric(horizontal: 24),
+            sliver: SliverToBoxAdapter(child: _PromoBanner(promo: DummyData.featuredPromo)),
           ),
 
           // Categories
-          SizedBox(
-            height: 75,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 24),
-              children: [
-                _categoryItem(context, Icons.wine_bar_outlined, 'Whiskey'),
-                _categoryItem(context, Icons.local_bar_outlined, 'Vodka'),
-                _categoryItem(context, Icons.local_drink_outlined, 'Rum'),
-                _categoryItem(context, Icons.hotel_outlined, 'Wine'),
-                _categoryItem(context, Icons.emoji_food_beverage_outlined, 'Brandy'),
-                _categoryItem(context, Icons.shopping_bag_outlined, 'Other'),
-              ],
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(24, 24, 24, 12),
+              child: Text('Categories', style: textTheme.titleLarge),
             ),
           ),
-          const SizedBox(height: 20),
-
-          // Featured Selection (Dark Card)
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 24),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'Featured Selection',
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                    color: AppTheme.textPrimary,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Container(
-                  height: 180,
-                  width: double.infinity,
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(12),
-                    color: AppTheme.darkSurface,
-                    border: Border.all(color: AppTheme.darkBorder),
-                  ),
-                  child: _buildFeaturedContent(),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 20),
-
-          // Curated Section
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 24),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'Curated for your palate',
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
-                    color: AppTheme.textPrimary,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                const Text(
-                  'Explore spirits curated based on your taste preferences',
-                  style: TextStyle(fontSize: 13, color: AppTheme.textMuted),
-                ),
-                const SizedBox(height: 12),
-                Container(
-                  decoration: BoxDecoration(
-                    color: AppTheme.darkSurface,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: AppTheme.darkBorder),
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.all(12),
-                    child: Row(
-                      children: [
-                        // Small square container for the curated image
-                        Container(
-                          width: 70,
-                          height: 70,
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(8),
-                            color: AppTheme.primaryColor.withValues(alpha: 0.15),
-                          ),
-                          child: ClipRRect(
-                            borderRadius: BorderRadius.circular(8),
-                            child: _buildBottleImage(),
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        const Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Premium Whiskey Selection',
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.bold,
-                                  color: AppTheme.textPrimary,
-                                ),
-                              ),
-                              SizedBox(height: 4),
-                              Text(
-                                'Handpicked for connoisseurs',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: AppTheme.textMuted,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
+          SliverToBoxAdapter(
+            child: SizedBox(
+              height: 40,
+              child: ListView(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 24),
+                children: [
+                  for (final category in DummyData.categories)
+                    CategoryChip(
+                      label: category.name,
+                      icon: category.icon,
+                      selected: _selectedCategory == category.name,
+                      onTap: () => setState(() {
+                        _selectedCategory = _selectedCategory == category.name ? null : category.name;
+                      }),
                     ),
-                  ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
-          const SizedBox(height: 24),
+
+          // Popular (horizontal list)
+          const SliverPadding(
+            padding: EdgeInsets.fromLTRB(24, 24, 24, 12),
+            sliver: SliverToBoxAdapter(child: SectionHeader(title: 'Popular', action: 'See all')),
+          ),
+          SliverToBoxAdapter(
+            child: SizedBox(
+              height: 250,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 24),
+                itemCount: DummyData.popular.length,
+                separatorBuilder: (_, _) => const SizedBox(width: 12),
+                itemBuilder: (context, index) => ProductCard(product: DummyData.popular[index], width: 170),
+              ),
+            ),
+          ),
+
+          // New arrivals (grid), or the selected category
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(24, 24, 24, 12),
+            sliver: SliverToBoxAdapter(
+              child: SectionHeader(title: _selectedCategory ?? 'New Arrivals'),
+            ),
+          ),
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+            sliver: SliverGrid.builder(
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 2,
+                mainAxisSpacing: 12,
+                crossAxisSpacing: 12,
+                childAspectRatio: 0.68,
+              ),
+              itemCount: newArrivals.length,
+              itemBuilder: (context, index) => ProductCard(product: newArrivals[index]),
+            ),
+          ),
         ],
-        ),
       ),
     );
   }
+}
 
-  Widget _categoryItem(BuildContext context, IconData icon, String label) {
-    return Padding(
-        padding: const EdgeInsets.only(right: 12),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 52,
-              height: 52,
-              decoration: const BoxDecoration(
-                shape: BoxShape.circle,
-                color: AppTheme.darkFieldFill,
-              ),
-              child: Icon(icon, color: AppTheme.primaryColor, size: 26),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              label,
-              style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w500),
-              textAlign: TextAlign.center,
-            ),
-          ],
-        ),
+class _NotificationBell extends StatelessWidget {
+  const _NotificationBell();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 44,
+      height: 44,
+      decoration: const BoxDecoration(shape: BoxShape.circle, color: AppTheme.darkFieldFill),
+      child: const Center(child: Icon(Icons.notifications_outlined, color: AppTheme.textPrimary)),
     );
   }
+}
 
-  Widget _buildFeaturedContent() {
-    return Stack(
-      children: [
-        Center(child: _buildBottleImage(height: 140, width: 100)),
-        const Positioned(
-          bottom: 12,
-          left: 12,
-          right: 12,
-          child: Text(
-            'Premium spirits, coming soon',
-            style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white),
-          ),
+class _PromoBanner extends StatelessWidget {
+  const _PromoBanner({required this.promo});
+
+  final DummyPromo promo;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    return Container(
+      height: 150,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(20),
+        gradient: const LinearGradient(
+          colors: [AppTheme.darkSurface, Color(0xFF2A3F66)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
         ),
-      ],
+        border: Border.all(color: AppTheme.primaryColor.withValues(alpha: 0.4)),
+      ),
+      padding: const EdgeInsets.fromLTRB(20, 16, 8, 16),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(promo.title.toUpperCase(),
+                    style: textTheme.labelMedium?.copyWith(color: AppTheme.primaryColor, letterSpacing: 1.2)),
+                const SizedBox(height: 6),
+                Text(promo.subtitle, style: textTheme.titleLarge),
+                const SizedBox(height: 10),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: AppTheme.primaryColor),
+                  ),
+                  child: Text('Code: ${promo.code}',
+                      style: textTheme.labelMedium?.copyWith(color: AppTheme.primaryColor)),
+                ),
+              ],
+            ),
+          ),
+          const ProductImage(path: kDummyBottleImage, height: 120),
+        ],
+      ),
     );
   }
 }
