@@ -1,0 +1,220 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:liquor_shop/features/auth/presentation/view_model/auth_viewmodel.dart';
+import '../../../../../theme/theme.dart';
+import '../../../data/dummy_data.dart';
+import '../../widgets/product_card.dart';
+
+class HomeScreen extends ConsumerStatefulWidget {
+  const HomeScreen({super.key});
+
+  @override
+  ConsumerState<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends ConsumerState<HomeScreen> {
+  String? _selectedCategory;
+
+  @override
+  void initState() {
+    super.initState();
+    // The auth state may not have the user loaded yet (e.g. session
+    // restored from a stored token without repopulating the provider),
+    // so make sure the greeting always has a name to show.
+    if (ref.read(authViewModelProvider).user == null) {
+      Future.microtask(() => ref.read(authViewModelProvider.notifier).loadCurrentUser());
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final user = ref.watch(authViewModelProvider).user;
+    final firstName = (user?.displayName ?? '').split(' ').first;
+    final textTheme = Theme.of(context).textTheme;
+    final newArrivals = _selectedCategory == null
+        ? DummyData.newArrivals
+        : DummyData.byCategory(_selectedCategory);
+
+    return SafeArea(
+      child: CustomScrollView(
+        slivers: [
+          // Greeting and search
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
+            sliver: SliverToBoxAdapter(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('Welcome back', style: textTheme.bodyMedium?.copyWith(color: AppTheme.textMuted)),
+                            const SizedBox(height: 2),
+                            Text(
+                              firstName.isEmpty ? 'Hello!' : 'Hello, $firstName',
+                              style: textTheme.headlineSmall,
+                            ),
+                          ],
+                        ),
+                      ),
+                      const _NotificationBell(),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  const TextField(
+                    decoration: InputDecoration(
+                      hintText: 'Search premium spirits...',
+                      prefixIcon: Icon(Icons.search, color: AppTheme.textMuted),
+                      contentPadding: EdgeInsets.symmetric(vertical: 12),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+
+          // Featured promo banner
+          const SliverPadding(
+            padding: EdgeInsets.symmetric(horizontal: 24),
+            sliver: SliverToBoxAdapter(child: _PromoBanner(promo: DummyData.featuredPromo)),
+          ),
+
+          // Categories
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(24, 24, 24, 12),
+              child: Text('Categories', style: textTheme.titleLarge),
+            ),
+          ),
+          SliverToBoxAdapter(
+            child: SizedBox(
+              height: 40,
+              child: ListView(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 24),
+                children: [
+                  for (final category in DummyData.categories)
+                    CategoryChip(
+                      label: category.name,
+                      icon: category.icon,
+                      selected: _selectedCategory == category.name,
+                      onTap: () => setState(() {
+                        _selectedCategory = _selectedCategory == category.name ? null : category.name;
+                      }),
+                    ),
+                ],
+              ),
+            ),
+          ),
+
+          // Popular (horizontal list)
+          const SliverPadding(
+            padding: EdgeInsets.fromLTRB(24, 24, 24, 12),
+            sliver: SliverToBoxAdapter(child: SectionHeader(title: 'Popular', action: 'See all')),
+          ),
+          SliverToBoxAdapter(
+            child: SizedBox(
+              height: 250,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 24),
+                itemCount: DummyData.popular.length,
+                separatorBuilder: (_, _) => const SizedBox(width: 12),
+                itemBuilder: (context, index) => ProductCard(product: DummyData.popular[index], width: 170),
+              ),
+            ),
+          ),
+
+          // New arrivals (grid), or the selected category
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(24, 24, 24, 12),
+            sliver: SliverToBoxAdapter(
+              child: SectionHeader(title: _selectedCategory ?? 'New Arrivals'),
+            ),
+          ),
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+            sliver: SliverGrid.builder(
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 2,
+                mainAxisSpacing: 12,
+                crossAxisSpacing: 12,
+                childAspectRatio: 0.68,
+              ),
+              itemCount: newArrivals.length,
+              itemBuilder: (context, index) => ProductCard(product: newArrivals[index]),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _NotificationBell extends StatelessWidget {
+  const _NotificationBell();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 44,
+      height: 44,
+      decoration: const BoxDecoration(shape: BoxShape.circle, color: AppTheme.darkFieldFill),
+      child: const Center(child: Icon(Icons.notifications_outlined, color: AppTheme.textPrimary)),
+    );
+  }
+}
+
+class _PromoBanner extends StatelessWidget {
+  const _PromoBanner({required this.promo});
+
+  final DummyPromo promo;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    return Container(
+      height: 150,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(20),
+        gradient: const LinearGradient(
+          colors: [AppTheme.darkSurface, Color(0xFF2A3F66)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        border: Border.all(color: AppTheme.primaryColor.withValues(alpha: 0.4)),
+      ),
+      padding: const EdgeInsets.fromLTRB(20, 16, 8, 16),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(promo.title.toUpperCase(),
+                    style: textTheme.labelMedium?.copyWith(color: AppTheme.primaryColor, letterSpacing: 1.2)),
+                const SizedBox(height: 6),
+                Text(promo.subtitle, style: textTheme.titleLarge),
+                const SizedBox(height: 10),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: AppTheme.primaryColor),
+                  ),
+                  child: Text('Code: ${promo.code}',
+                      style: textTheme.labelMedium?.copyWith(color: AppTheme.primaryColor)),
+                ),
+              ],
+            ),
+          ),
+          const ProductImage(path: kDummyBottleImage, height: 120),
+        ],
+      ),
+    );
+  }
+}
