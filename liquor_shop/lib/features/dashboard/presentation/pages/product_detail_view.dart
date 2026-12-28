@@ -1,16 +1,22 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../theme/theme.dart';
 import '../../data/dummy_data.dart';
+import '../providers/cart_provider.dart';
+import '../providers/dashboard_tab_provider.dart';
 import '../widgets/product_card.dart';
 
-class ProductDetailView extends StatelessWidget {
+class ProductDetailView extends ConsumerWidget {
   const ProductDetailView({super.key, required this.product});
 
   final DummyProduct product;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final textTheme = Theme.of(context).textTheme;
+    final inCart = ref.watch(
+      cartProvider.select((items) => items.where((i) => i.product.id == product.id).firstOrNull?.quantity ?? 0),
+    );
     return Scaffold(
       appBar: AppBar(title: Text(product.category)),
       body: ListView(
@@ -65,11 +71,7 @@ class ProductDetailView extends StatelessWidget {
       bottomNavigationBar: SafeArea(
         minimum: const EdgeInsets.fromLTRB(24, 8, 24, 16),
         child: FilledButton.icon(
-          onPressed: product.inStock
-              ? () => ScaffoldMessenger.of(context)
-                  ..hideCurrentSnackBar()
-                  ..showSnackBar(SnackBar(content: Text('${product.name} added to cart')))
-              : null,
+          onPressed: product.inStock ? () => _addToCart(context, ref) : null,
           style: FilledButton.styleFrom(
             backgroundColor: AppTheme.primaryColor,
             foregroundColor: AppTheme.onPrimary,
@@ -77,10 +79,38 @@ class ProductDetailView extends StatelessWidget {
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
           ),
           icon: const Icon(Icons.add_shopping_cart),
-          label: Text(product.inStock ? 'Add to cart' : 'Sold out'),
+          label: Text(
+            !product.inStock
+                ? 'Sold out'
+                : inCart == 0
+                ? 'Add to cart'
+                : 'Add to cart ($inCart in cart)',
+          ),
         ),
       ),
     );
+  }
+
+  void _addToCart(BuildContext context, WidgetRef ref) {
+    ref.read(cartProvider.notifier).add(product);
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text('${product.name} added to cart'),
+          action: SnackBarAction(
+            label: 'View cart',
+            textColor: AppTheme.primaryColor,
+            onPressed: () {
+              ref.read(dashboardTabProvider.notifier).select(DashboardTab.cart);
+              // Close this page if it is still open, revealing the dashboard.
+              if (context.mounted && (ModalRoute.of(context)?.isCurrent ?? false)) {
+                Navigator.of(context).pop();
+              }
+            },
+          ),
+        ),
+      );
   }
 }
 

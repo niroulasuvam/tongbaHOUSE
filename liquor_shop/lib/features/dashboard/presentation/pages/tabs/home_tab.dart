@@ -16,6 +16,20 @@ class HomeScreen extends ConsumerStatefulWidget {
 
 class _HomeScreenState extends ConsumerState<HomeScreen> {
   String? _selectedCategory;
+  final _searchController = TextEditingController();
+  String _query = '';
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  void _clearSearch() {
+    _searchController.clear();
+    FocusScope.of(context).unfocus();
+    setState(() => _query = '');
+  }
 
   @override
   void initState() {
@@ -33,7 +47,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final user = ref.watch(authViewModelProvider).user;
     final firstName = (user?.displayName ?? '').split(' ').first;
     final textTheme = Theme.of(context).textTheme;
-    final newArrivals = _selectedCategory == null ? DummyData.newArrivals : DummyData.byCategory(_selectedCategory);
+    final searching = _query.trim().isNotEmpty;
+    final gridProducts = searching
+        ? DummyData.search(_query)
+        : _selectedCategory == null
+        ? DummyData.newArrivals
+        : DummyData.byCategory(_selectedCategory);
+    final gridTitle = searching ? 'Results for "${_query.trim()}"' : _selectedCategory ?? 'New Arrivals';
 
     return SafeArea(
       child: CustomScrollView(
@@ -61,11 +81,21 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     ],
                   ),
                   const SizedBox(height: 16),
-                  const TextField(
+                  TextField(
+                    controller: _searchController,
+                    onChanged: (value) => setState(() => _query = value),
+                    textInputAction: TextInputAction.search,
                     decoration: InputDecoration(
                       hintText: 'Search premium spirits...',
-                      prefixIcon: Icon(Icons.search, color: AppTheme.textMuted),
-                      contentPadding: EdgeInsets.symmetric(vertical: 12),
+                      prefixIcon: const Icon(Icons.search, color: AppTheme.textMuted),
+                      suffixIcon: searching
+                          ? IconButton(
+                              tooltip: 'Clear search',
+                              icon: const Icon(Icons.close, color: AppTheme.textMuted),
+                              onPressed: _clearSearch,
+                            )
+                          : null,
+                      contentPadding: const EdgeInsets.symmetric(vertical: 12),
                     ),
                   ),
                 ],
@@ -73,69 +103,89 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             ),
           ),
 
-          // Featured promo banner
-          const SliverPadding(
-            padding: EdgeInsets.symmetric(horizontal: 24),
-            sliver: SliverToBoxAdapter(child: _PromoBanner(promo: DummyData.featuredPromo)),
-          ),
+          if (!searching) ...[
+            // Featured promo banner
+            const SliverPadding(
+              padding: EdgeInsets.symmetric(horizontal: 24),
+              sliver: SliverToBoxAdapter(child: _PromoBanner(promo: DummyData.featuredPromo)),
+            ),
 
-          // Categories
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(24, 24, 24, 12),
-              child: Text('Categories', style: textTheme.titleLarge),
-            ),
-          ),
-          SliverToBoxAdapter(
-            child: SizedBox(
-              height: 40,
-              child: ListView(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 24),
-                children: [
-                  for (final category in DummyData.categories)
-                    CategoryChip(
-                      label: category.name,
-                      icon: category.icon,
-                      selected: _selectedCategory == category.name,
-                      onTap: () => setState(() {
-                        _selectedCategory = _selectedCategory == category.name ? null : category.name;
-                      }),
-                    ),
-                ],
+            // Categories
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(24, 24, 24, 12),
+                child: Text('Categories', style: textTheme.titleLarge),
               ),
             ),
-          ),
+            SliverToBoxAdapter(
+              child: SizedBox(
+                height: 40,
+                child: ListView(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: 24),
+                  children: [
+                    for (final category in DummyData.categories)
+                      CategoryChip(
+                        label: category.name,
+                        icon: category.icon,
+                        selected: _selectedCategory == category.name,
+                        onTap: () => setState(() {
+                          _selectedCategory = _selectedCategory == category.name ? null : category.name;
+                        }),
+                      ),
+                  ],
+                ),
+              ),
+            ),
 
-          // Popular (horizontal list)
-          SliverPadding(
-            padding: const EdgeInsets.fromLTRB(24, 16, 24, 4),
-            sliver: SliverToBoxAdapter(
-              child: SectionHeader(
-                title: 'Popular',
-                action: 'See all',
-                onActionTap: () => ref.read(dashboardTabProvider.notifier).select(DashboardTab.discover),
+            // Popular (horizontal list)
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(24, 16, 24, 4),
+              sliver: SliverToBoxAdapter(
+                child: SectionHeader(
+                  title: 'Popular',
+                  action: 'See all',
+                  onActionTap: () => ref.read(dashboardTabProvider.notifier).select(DashboardTab.discover),
+                ),
               ),
             ),
-          ),
-          SliverToBoxAdapter(
-            child: SizedBox(
-              height: 250,
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 24),
-                itemCount: DummyData.popular.length,
-                separatorBuilder: (_, _) => const SizedBox(width: 12),
-                itemBuilder: (context, index) => ProductCard(product: DummyData.popular[index], width: 170),
+            SliverToBoxAdapter(
+              child: SizedBox(
+                height: 250,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: 24),
+                  itemCount: DummyData.popular.length,
+                  separatorBuilder: (_, _) => const SizedBox(width: 12),
+                  itemBuilder: (context, index) => ProductCard(product: DummyData.popular[index], width: 170),
+                ),
               ),
             ),
-          ),
+          ],
 
           // New arrivals (grid), or the selected category
           SliverPadding(
             padding: const EdgeInsets.fromLTRB(24, 24, 24, 12),
-            sliver: SliverToBoxAdapter(child: SectionHeader(title: _selectedCategory ?? 'New Arrivals')),
+            sliver: SliverToBoxAdapter(child: SectionHeader(title: gridTitle)),
           ),
+          if (gridProducts.isEmpty)
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.all(32),
+                child: Column(
+                  children: [
+                    const Icon(Icons.search_off, size: 56, color: AppTheme.textMuted),
+                    const SizedBox(height: 12),
+                    Text('No products found', style: textTheme.titleMedium),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Try a different name or category.',
+                      style: textTheme.bodyMedium?.copyWith(color: AppTheme.textMuted),
+                    ),
+                  ],
+                ),
+              ),
+            ),
           SliverPadding(
             padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
             sliver: SliverGrid.builder(
@@ -145,8 +195,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 crossAxisSpacing: 12,
                 childAspectRatio: 0.68,
               ),
-              itemCount: newArrivals.length,
-              itemBuilder: (context, index) => ProductCard(product: newArrivals[index]),
+              itemCount: gridProducts.length,
+              itemBuilder: (context, index) => ProductCard(product: gridProducts[index]),
             ),
           ),
         ],

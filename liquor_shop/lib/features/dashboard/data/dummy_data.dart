@@ -213,6 +213,13 @@ class DummyData {
   static List<DummyProduct> byCategory(String? category) =>
       category == null ? products : products.where((p) => p.category == category).toList();
 
+  /// Products whose name or category contains [query], ignoring case.
+  static List<DummyProduct> search(String query) {
+    final q = query.trim().toLowerCase();
+    if (q.isEmpty) return products;
+    return products.where((p) => p.name.toLowerCase().contains(q) || p.category.toLowerCase().contains(q)).toList();
+  }
+
   static const DummyPromo featuredPromo = DummyPromo(
     title: 'New Year Offer',
     subtitle: '15% off all whiskey',

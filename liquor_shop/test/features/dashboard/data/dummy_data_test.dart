@@ -22,6 +22,13 @@ void main() {
       expect(DummyData.byCategory('Wine'), hasLength(2));
     });
 
+    test('search matches name or category, ignoring case', () {
+      expect(DummyData.search('  ').length, DummyData.products.length);
+      expect(DummyData.search('RAKSI').single.name, 'Village Raksi');
+      expect(DummyData.search('wine'), hasLength(2));
+      expect(DummyData.search('tequila'), isEmpty);
+    });
+
     test('cart total adds VAT and delivery to the subtotal', () {
       // 6500 + 2 x 900 + 4 x 450 = 10100
       expect(DummyData.cartSubtotal, 10100);
