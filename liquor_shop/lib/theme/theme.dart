@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// App-wide palette, matching the splash screen's navy + gold look.
 /// The splash screen itself (splash_view.dart) is intentionally left

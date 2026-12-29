@@ -1,9 +1,10 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'login_view.dart';
 import '../../../../theme/theme.dart';
 import '../state/auth_state.dart';
 import '../view_model/auth_viewmodel.dart';
+import '../widgets/auth_widgets.dart';
 
 class SignupView extends ConsumerStatefulWidget {
   const SignupView({super.key});
@@ -30,315 +31,281 @@ class _SignupViewState extends ConsumerState<SignupView> {
     super.dispose();
   }
 
+  void _showError(String message) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message), backgroundColor: AppTheme.error));
+  }
+
+  void _submit() {
+    final fullName = _fullNameController.text.trim();
+    final email = _emailController.text.trim();
+    final password = _passwordController.text;
+    final confirmPassword = _confirmPasswordController.text;
+
+    if (fullName.isEmpty || email.isEmpty || password.isEmpty || confirmPassword.isEmpty) {
+      return _showError('Please fill all fields');
+    }
+    if (!_ageVerified) return _showError('You must confirm you are 18 or older');
+    if (password != confirmPassword) return _showError('Passwords do not match');
+    if (password.length < 6) return _showError('Password must be at least 6 characters');
+
+    FocusScope.of(context).unfocus();
+    ref
+        .read(authViewModelProvider.notifier)
+        .register(fullName: fullName, email: email, password: password, ageVerified: _ageVerified);
+  }
+
+  void _goToLogin() {
+    Navigator.pushReplacement(context, MaterialPageRoute(builder: (context) => const LoginView()));
+  }
+
   @override
   Widget build(BuildContext context) {
     final authState = ref.watch(authViewModelProvider);
+    final isLoading = authState.status == AuthStatus.loading;
+    final textTheme = Theme.of(context).textTheme;
 
     ref.listen<AuthState>(authViewModelProvider, (previous, next) {
       if (next.status == AuthStatus.registered) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(next.message ?? 'Account created successfully!'),
-            backgroundColor: AppTheme.success,
-          ),
+          SnackBar(content: Text(next.message ?? 'Account created successfully!'), backgroundColor: AppTheme.success),
         );
         final navigator = Navigator.of(context);
         Future.delayed(const Duration(seconds: 1), () {
-          if (mounted) {
-            navigator.pushReplacement(
-              MaterialPageRoute(builder: (context) => const LoginView()),
-            );
-          }
+          if (mounted) navigator.pushReplacement(MaterialPageRoute(builder: (context) => const LoginView()));
         });
       } else if (next.status == AuthStatus.error) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(next.message ?? 'Registration failed'),
-            backgroundColor: AppTheme.error,
-          ),
-        );
+        _showError(next.message ?? 'Registration failed');
       }
     });
 
     return Scaffold(
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24.0),
-          child: Column(
-            children: [
-              const SizedBox(height: 20),
-              const Text(
-                'TONGBA HOUSE',
-                style: TextStyle(
-                  fontSize: 28,
-                  fontWeight: FontWeight.bold,
-                  color: AppTheme.textPrimary,
-                  letterSpacing: 2,
+      body: AuthBackground(
+        child: SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(24, 24, 24, 24),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const AuthBrandHeader(tagline: 'Join our curated community of enthusiasts.'),
+                const SizedBox(height: 32),
+
+                Text('Create Account', style: textTheme.headlineMedium),
+                const SizedBox(height: 4),
+                Text('It only takes a minute.', style: textTheme.bodyMedium?.copyWith(color: AppTheme.textMuted)),
+                const SizedBox(height: 24),
+
+                const AuthFieldLabel('Full Name'),
+                TextField(
+                  controller: _fullNameController,
+                  enabled: !isLoading,
+                  textCapitalization: TextCapitalization.words,
+                  textInputAction: TextInputAction.next,
+                  autofillHints: const [AutofillHints.name],
+                  decoration: const InputDecoration(
+                    hintText: 'Jane Doe',
+                    prefixIcon: Icon(Icons.person_outline, color: AppTheme.textMuted),
+                  ),
                 ),
-              ),
-              const SizedBox(height: 8),
-              const Text(
-                'Join our curated community of enthusiasts.',
-                style: TextStyle(fontSize: 14, color: AppTheme.primaryColor),
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 32),
-              Container(
-                padding: const EdgeInsets.all(24),
-                decoration: BoxDecoration(
-                  color: AppTheme.darkSurface,
-                  borderRadius: BorderRadius.circular(16),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.2),
-                      blurRadius: 10,
-                      offset: const Offset(0, 4),
-                    ),
-                  ],
+                const SizedBox(height: 18),
+                const AuthFieldLabel('Email Address'),
+                TextField(
+                  controller: _emailController,
+                  enabled: !isLoading,
+                  keyboardType: TextInputType.emailAddress,
+                  textInputAction: TextInputAction.next,
+                  autofillHints: const [AutofillHints.email],
+                  decoration: const InputDecoration(
+                    hintText: 'something@example.com',
+                    prefixIcon: Icon(Icons.email_outlined, color: AppTheme.textMuted),
+                  ),
                 ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      'Create Account',
-                      style: TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.bold,
-                        color: AppTheme.textPrimary,
+                const SizedBox(height: 18),
+                const AuthFieldLabel('Password'),
+                _PasswordField(
+                  controller: _passwordController,
+                  obscure: _obscurePassword,
+                  enabled: !isLoading,
+                  onToggle: () => setState(() => _obscurePassword = !_obscurePassword),
+                  onChanged: (_) => setState(() {}),
+                ),
+                _PasswordStrength(password: _passwordController.text),
+                const SizedBox(height: 18),
+                const AuthFieldLabel('Confirm Password'),
+                _PasswordField(
+                  controller: _confirmPasswordController,
+                  obscure: _obscureConfirmPassword,
+                  enabled: !isLoading,
+                  textInputAction: TextInputAction.done,
+                  onToggle: () => setState(() => _obscureConfirmPassword = !_obscureConfirmPassword),
+                ),
+                const SizedBox(height: 16),
+
+                // 18+ confirmation
+                Container(
+                  decoration: BoxDecoration(
+                    color: _ageVerified ? AppTheme.primaryColor.withValues(alpha: 0.08) : AppTheme.darkSurface,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: _ageVerified ? AppTheme.primaryColor : AppTheme.darkBorder),
+                  ),
+                  child: Material(
+                    type: MaterialType.transparency,
+                    child: CheckboxListTile(
+                      value: _ageVerified,
+                      onChanged: isLoading ? null : (value) => setState(() => _ageVerified = value ?? false),
+                      controlAffinity: ListTileControlAffinity.leading,
+                      activeColor: AppTheme.primaryColor,
+                      checkColor: AppTheme.onPrimary,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                      title: Text('I confirm I am 18 years of age or older', style: textTheme.bodyMedium),
+                      subtitle: Text(
+                        'You must be of legal drinking age to buy from Tongba House.',
+                        style: textTheme.bodySmall?.copyWith(color: AppTheme.textMuted),
                       ),
                     ),
-                    const SizedBox(height: 24),
-                    _buildLabel('Full Name'),
-                    _buildTextField(
-                      _fullNameController,
-                      'Jane Doe',
-                      Icons.person_outline,
-                      enabled: authState.status != AuthStatus.loading,
+                  ),
+                ),
+                const SizedBox(height: 24),
+
+                SizedBox(
+                  width: double.infinity,
+                  height: 54,
+                  child: ElevatedButton(
+                    onPressed: isLoading ? null : _submit,
+                    style: ElevatedButton.styleFrom(
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                     ),
-                    const SizedBox(height: 20),
-                    _buildLabel('Email Address'),
-                    _buildTextField(
-                      _emailController,
-                      'something@example.com',
-                      Icons.email_outlined,
-                      keyboardType: TextInputType.emailAddress,
-                      enabled: authState.status != AuthStatus.loading,
-                    ),
-                    const SizedBox(height: 20),
-                    _buildLabel('Password'),
-                    _buildPasswordField(
-                      _passwordController,
-                      _obscurePassword,
-                      () =>
-                          setState(() => _obscurePassword = !_obscurePassword),
-                      enabled: authState.status != AuthStatus.loading,
-                    ),
-                    const SizedBox(height: 20),
-                    _buildLabel('Confirm Password'),
-                    _buildPasswordField(
-                      _confirmPasswordController,
-                      _obscureConfirmPassword,
-                      () => setState(
-                        () =>
-                            _obscureConfirmPassword = !_obscureConfirmPassword,
+                    child: isLoading
+                        ? const SizedBox(
+                            height: 20,
+                            width: 20,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              valueColor: AlwaysStoppedAnimation<Color>(AppTheme.onPrimary),
+                            ),
+                          )
+                        : const Text('REGISTER', style: TextStyle(letterSpacing: 1.5)),
+                  ),
+                ),
+                const SizedBox(height: 24),
+
+                Center(
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        'Already have an account? ',
+                        style: textTheme.bodyMedium?.copyWith(color: AppTheme.textMuted),
                       ),
-                      enabled: authState.status != AuthStatus.loading,
-                    ),
-                    const SizedBox(height: 12),
-                    Material(
-                      type: MaterialType.transparency,
-                      child: CheckboxListTile(
-                        value: _ageVerified,
-                        onChanged: authState.status == AuthStatus.loading
-                            ? null
-                            : (value) => setState(() => _ageVerified = value ?? false),
-                        controlAffinity: ListTileControlAffinity.leading,
-                        contentPadding: EdgeInsets.zero,
-                        title: const Text(
-                          'I confirm I am 18 years of age or older',
-                          style: TextStyle(fontSize: 13, color: AppTheme.textPrimary),
+                      GestureDetector(
+                        onTap: _goToLogin,
+                        child: Text(
+                          'Login',
+                          style: textTheme.bodyMedium?.copyWith(
+                            color: AppTheme.primaryColor,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
                       ),
-                    ),
-                    const SizedBox(height: 12),
-                    SizedBox(
-                      width: double.infinity,
-                      child: ElevatedButton(
-                        onPressed: authState.status == AuthStatus.loading
-                            ? null
-                            : () {
-                                final fullName = _fullNameController.text
-                                    .trim();
-                                final email = _emailController.text.trim();
-                                final password = _passwordController.text;
-                                final confirmPassword =
-                                    _confirmPasswordController.text;
-
-                                if (fullName.isEmpty ||
-                                    email.isEmpty ||
-                                    password.isEmpty ||
-                                    confirmPassword.isEmpty) {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    const SnackBar(
-                                      content: Text('Please fill all fields'),
-                                      backgroundColor: AppTheme.error,
-                                    ),
-                                  );
-                                  return;
-                                }
-
-                                if (!_ageVerified) {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    const SnackBar(
-                                      content: Text(
-                                        'You must confirm you are 18 or older',
-                                      ),
-                                      backgroundColor: AppTheme.error,
-                                    ),
-                                  );
-                                  return;
-                                }
-
-                                if (password != confirmPassword) {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    const SnackBar(
-                                      content: Text('Passwords do not match'),
-                                      backgroundColor: AppTheme.error,
-                                    ),
-                                  );
-                                  return;
-                                }
-
-                                if (password.length < 6) {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    const SnackBar(
-                                      content: Text(
-                                        'Password must be at least 6 characters',
-                                      ),
-                                      backgroundColor: AppTheme.error,
-                                    ),
-                                  );
-                                  return;
-                                }
-
-                                ref
-                                    .read(authViewModelProvider.notifier)
-                                    .register(
-                                      fullName: fullName,
-                                      email: email,
-                                      password: password,
-                                      ageVerified: _ageVerified,
-                                    );
-                              },
-                        child: authState.status == AuthStatus.loading
-                            ? const SizedBox(
-                                height: 20,
-                                width: 20,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  valueColor: AlwaysStoppedAnimation<Color>(
-                                    AppTheme.onPrimary,
-                                  ),
-                                ),
-                              )
-                            : const Text(
-                                'REGISTER',
-                                style: TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                      ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-              const SizedBox(height: 24),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  const Text(
-                    'Already have an account? ',
-                    style: TextStyle(color: AppTheme.textMuted),
+                const SizedBox(height: 20),
+                Center(
+                  child: Text(
+                    '© 2026 Tongba House. All rights reserved.',
+                    style: textTheme.labelSmall?.copyWith(color: AppTheme.textMuted),
                   ),
-                  GestureDetector(
-                    onTap: () => Navigator.pushReplacement(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => const LoginView(),
-                      ),
-                    ),
-                    child: const Text(
-                      'Login',
-                      style: TextStyle(
-                        color: AppTheme.primaryColor,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 24),
-              const Text(
-                '© 2024 Tongba House. All rights reserved.',
-                style: TextStyle(fontSize: 12, color: AppTheme.textMuted),
-              ),
-            ],
+                ),
+              ],
+            ),
           ),
         ),
       ),
     );
   }
+}
 
-  Widget _buildLabel(String text) => Text(
-    text,
-    style: const TextStyle(
-      fontSize: 14,
-      fontWeight: FontWeight.w500,
-      color: AppTheme.textPrimary,
-    ),
-  );
+class _PasswordField extends StatelessWidget {
+  const _PasswordField({
+    required this.controller,
+    required this.obscure,
+    required this.onToggle,
+    required this.enabled,
+    this.onChanged,
+    this.textInputAction = TextInputAction.next,
+  });
 
-  Widget _buildTextField(
-    TextEditingController controller,
-    String hint,
-    IconData icon, {
-    TextInputType? keyboardType,
-    bool enabled = true,
-  }) {
-    return TextField(
-      controller: controller,
-      enabled: enabled,
-      keyboardType: keyboardType,
-      style: const TextStyle(color: AppTheme.textPrimary),
-      decoration: InputDecoration(
-        hintText: hint,
-        prefixIcon: Icon(icon, color: AppTheme.textMuted),
-      ),
-    );
-  }
+  final TextEditingController controller;
+  final bool obscure;
+  final VoidCallback onToggle;
+  final bool enabled;
+  final ValueChanged<String>? onChanged;
+  final TextInputAction textInputAction;
 
-  Widget _buildPasswordField(
-    TextEditingController controller,
-    bool obscure,
-    VoidCallback toggle, {
-    bool enabled = true,
-  }) {
+  @override
+  Widget build(BuildContext context) {
     return TextField(
       controller: controller,
       enabled: enabled,
       obscureText: obscure,
-      style: const TextStyle(color: AppTheme.textPrimary),
+      onChanged: onChanged,
+      textInputAction: textInputAction,
+      autofillHints: const [AutofillHints.newPassword],
       decoration: InputDecoration(
         hintText: '••••••••',
         prefixIcon: const Icon(Icons.lock_outline, color: AppTheme.textMuted),
         suffixIcon: IconButton(
-          icon: Icon(
-            obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined,
-            color: AppTheme.textMuted,
-          ),
-          onPressed: toggle,
+          tooltip: obscure ? 'Show password' : 'Hide password',
+          icon: Icon(obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined, color: AppTheme.textMuted),
+          onPressed: onToggle,
         ),
+      ),
+    );
+  }
+}
+
+/// Three-step strength bar shown under the password while typing.
+class _PasswordStrength extends StatelessWidget {
+  const _PasswordStrength({required this.password});
+
+  final String password;
+
+  /// 0 = empty, 1 = weak, 2 = okay, 3 = strong.
+  static int score(String password) {
+    if (password.isEmpty) return 0;
+    if (password.length < 6) return 1;
+    final hasLetter = password.contains(RegExp('[A-Za-z]'));
+    final hasDigit = password.contains(RegExp('[0-9]'));
+    return password.length >= 10 && hasLetter && hasDigit ? 3 : 2;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final level = score(password);
+    if (level == 0) return const SizedBox.shrink();
+    const labels = ['', 'Weak', 'Okay', 'Strong'];
+    const colors = [AppTheme.darkBorder, AppTheme.error, AppTheme.primaryColor, AppTheme.success];
+    return Padding(
+      padding: const EdgeInsets.only(top: 10),
+      child: Row(
+        children: [
+          for (var i = 1; i <= 3; i++)
+            Expanded(
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
+                height: 4,
+                margin: const EdgeInsets.only(right: 6),
+                decoration: BoxDecoration(
+                  color: i <= level ? colors[level] : AppTheme.darkBorder,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+            ),
+          const SizedBox(width: 6),
+          Text(labels[level], style: Theme.of(context).textTheme.labelSmall?.copyWith(color: colors[level])),
+        ],
       ),
     );
   }

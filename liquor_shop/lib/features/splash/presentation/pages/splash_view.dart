@@ -1,6 +1,8 @@
 import 'dart:async';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../../../theme/theme.dart';
+import '../../../onboarding/data/age_gate_storage.dart';
+import '../../../onboarding/presentation/pages/age_verification_view.dart';
 import '../../../onboarding/presentation/pages/onboarding_view.dart';
 
 class SplashView extends StatefulWidget {
@@ -22,27 +24,33 @@ class _SplashViewState extends State<SplashView> with SingleTickerProviderStateM
   );
   late final Animation<double> _logoFade = CurvedAnimation(parent: _controller, curve: const Interval(0, 0.4));
   late final Animation<double> _textFade = CurvedAnimation(parent: _controller, curve: const Interval(0.4, 1));
-  late final Animation<Offset> _textSlide = Tween(
-    begin: const Offset(0, 0.3),
-    end: Offset.zero,
-  ).animate(CurvedAnimation(parent: _controller, curve: const Interval(0.4, 1, curve: Curves.easeOut)));
+  late final Animation<Offset> _textSlide = Tween(begin: const Offset(0, 0.3), end: Offset.zero).animate(
+    CurvedAnimation(
+      parent: _controller,
+      curve: const Interval(0.4, 1, curve: Curves.easeOut),
+    ),
+  );
 
   Timer? _timer;
 
   @override
   void initState() {
     super.initState();
-    _timer = Timer(const Duration(seconds: 3), () {
-      if (!mounted) return;
-      Navigator.pushReplacement(
-        context,
-        PageRouteBuilder(
-          transitionDuration: const Duration(milliseconds: 500),
-          pageBuilder: (_, _, _) => const OnboardingView(),
-          transitionsBuilder: (_, animation, _, child) => FadeTransition(opacity: animation, child: child),
-        ),
-      );
-    });
+    _timer = Timer(const Duration(seconds: 3), _continue);
+  }
+
+  /// First launch asks for age confirmation; after that go straight to onboarding.
+  Future<void> _continue() async {
+    final verified = await AgeGateStorage.isVerified();
+    if (!mounted) return;
+    Navigator.pushReplacement(
+      context,
+      PageRouteBuilder(
+        transitionDuration: const Duration(milliseconds: 500),
+        pageBuilder: (_, _, _) => verified ? const OnboardingView() : const AgeVerificationView(),
+        transitionsBuilder: (_, animation, _, child) => FadeTransition(opacity: animation, child: child),
+      ),
+    );
   }
 
   @override
