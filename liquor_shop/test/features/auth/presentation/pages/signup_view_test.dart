@@ -44,4 +44,19 @@ void main() {
 
     expect(find.text('Passwords do not match'), findsOneWidget);
   });
+
+  testWidgets('SignupView shows password strength while typing', (tester) async {
+    await pumpApp(tester, const SignupView());
+
+    final password = find.widgetWithText(TextField, '••••••••').at(0);
+    expect(find.text('Weak'), findsNothing);
+
+    await tester.enterText(password, 'abc');
+    await tester.pump();
+    expect(find.text('Weak'), findsOneWidget);
+
+    await tester.enterText(password, 'tongba2026house');
+    await tester.pump();
+    expect(find.text('Strong'), findsOneWidget);
+  });
 }

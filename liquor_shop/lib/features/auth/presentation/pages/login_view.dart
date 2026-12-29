@@ -5,6 +5,7 @@ import 'signup_view.dart';
 import '../../../../theme/theme.dart';
 import '../state/auth_state.dart';
 import '../view_model/auth_viewmodel.dart';
+import '../widgets/auth_widgets.dart';
 
 class LoginView extends ConsumerStatefulWidget {
   const LoginView({super.key});
@@ -66,36 +67,14 @@ class _LoginViewState extends ConsumerState<LoginView> {
     });
 
     return Scaffold(
-      body: Container(
-        decoration: const BoxDecoration(
-          gradient: RadialGradient(
-            colors: [AppTheme.darkSurface, AppTheme.darkBackground],
-            center: Alignment(0, -1),
-            radius: 1.2,
-          ),
-        ),
+      body: AuthBackground(
         child: SafeArea(
           child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(24, 32, 24, 24),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Brand
-                const Center(child: _BrandMark()),
-                const SizedBox(height: 16),
-                Center(
-                  child: Text(
-                    'TONGBA HOUSE',
-                    style: textTheme.titleLarge?.copyWith(letterSpacing: 3, fontWeight: FontWeight.w700),
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Center(
-                  child: Text(
-                    'The Digital Sommelier',
-                    style: textTheme.labelMedium?.copyWith(color: AppTheme.primaryColor, letterSpacing: 1),
-                  ),
-                ),
+                const AuthBrandHeader(),
                 const SizedBox(height: 40),
 
                 // Heading
@@ -108,7 +87,7 @@ class _LoginViewState extends ConsumerState<LoginView> {
                 const SizedBox(height: 28),
 
                 // Fields
-                const _FieldLabel('Email Address'),
+                const AuthFieldLabel('Email Address'),
                 TextField(
                   controller: _emailController,
                   enabled: !isLoading,
@@ -121,7 +100,7 @@ class _LoginViewState extends ConsumerState<LoginView> {
                   ),
                 ),
                 const SizedBox(height: 20),
-                const _FieldLabel('Password'),
+                const AuthFieldLabel('Password'),
                 TextField(
                   controller: _passwordController,
                   enabled: !isLoading,
@@ -261,44 +240,6 @@ class _LoginViewState extends ConsumerState<LoginView> {
           ),
         ),
       ),
-    );
-  }
-}
-
-class _BrandMark extends StatelessWidget {
-  const _BrandMark();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 76,
-      height: 76,
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: AppTheme.primaryColor.withValues(alpha: 0.08),
-        border: Border.all(color: AppTheme.primaryColor, width: 1.5),
-        boxShadow: [BoxShadow(color: AppTheme.primaryColor.withValues(alpha: 0.2), blurRadius: 24)],
-      ),
-      child: Image.asset(
-        'assets/images/Liquor-Bottle-PNG-Cutout.png',
-        fit: BoxFit.contain,
-        errorBuilder: (_, _, _) => const Icon(Icons.local_bar, color: AppTheme.primaryColor),
-      ),
-    );
-  }
-}
-
-class _FieldLabel extends StatelessWidget {
-  const _FieldLabel(this.text);
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: Text(text, style: Theme.of(context).textTheme.titleSmall),
     );
   }
 }
