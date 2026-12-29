@@ -31,4 +31,14 @@ void main() {
 
     expect(find.byIcon(Icons.visibility_off_outlined), findsOneWidget);
   });
+
+  testWidgets('LoginView Forgot password shows a coming-soon message', (tester) async {
+    await pumpApp(tester, const LoginView());
+
+    expect(find.text('Welcome back'), findsOneWidget);
+    await tester.tap(find.text('Forgot password?'));
+    await tester.pump();
+
+    expect(find.text('Password reset is coming in Sprint 3'), findsOneWidget);
+  });
 }
