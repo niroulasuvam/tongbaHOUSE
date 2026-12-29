@@ -20,6 +20,19 @@ void main() {
     expect(find.text('Smart Recommendations'), findsOneWidget);
   });
 
+  testWidgets('OnboardingView shows Get Started on the last slide', (tester) async {
+    await pumpApp(tester, const OnboardingView());
+
+    await tester.tap(find.text('Next'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Next'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Fast & Secure Delivery'), findsOneWidget);
+    expect(find.text('03 / 03'), findsOneWidget);
+    expect(find.text('Get Started'), findsOneWidget);
+  });
+
   testWidgets('OnboardingView Skip button navigates to the login page', (tester) async {
     await pumpApp(tester, const OnboardingView());
 

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../theme/theme.dart';
 import '../../data/dummy_data.dart';
+import '../pages/product_detail_view.dart';
 
 /// Bottle image with a fallback icon in case the asset is missing.
 class ProductImage extends StatelessWidget {
@@ -33,63 +34,70 @@ class ProductCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
-    return Container(
-      width: width,
-      decoration: BoxDecoration(
-        color: AppTheme.darkSurface,
+    return Material(
+      color: AppTheme.darkSurface,
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppTheme.darkBorder),
-      ),
-      padding: const EdgeInsets.all(12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(
-            child: Stack(
-              children: [
-                Container(
-                  width: double.infinity,
-                  decoration: BoxDecoration(
-                    color: AppTheme.primaryColor.withValues(alpha: 0.08),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  padding: const EdgeInsets.all(8),
-                  child: ProductImage(path: product.image),
-                ),
-                if (!product.inStock)
-                  const Positioned(top: 6, left: 6, child: _Badge(label: 'Sold out', color: AppTheme.error))
-                else if (product.isNew)
-                  const Positioned(top: 6, left: 6, child: _Badge(label: 'New', color: AppTheme.primaryColor)),
-              ],
-            ),
+        onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => ProductDetailView(product: product))),
+        child: Container(
+          width: width,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: AppTheme.darkBorder),
           ),
-          const SizedBox(height: 10),
-          Text(
-            product.name,
-            style: textTheme.titleSmall,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-          const SizedBox(height: 2),
-          Text(
-            '${product.volume} · ${product.abv.toStringAsFixed(0)}% ABV',
-            style: textTheme.bodySmall,
-          ),
-          const SizedBox(height: 6),
-          Row(
+          padding: const EdgeInsets.all(12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(
-                child: Text(
-                  DummyData.formatPrice(product.price),
-                  style: textTheme.titleSmall?.copyWith(color: AppTheme.primaryColor, fontWeight: FontWeight.w700),
+                child: Stack(
+                  children: [
+                    Container(
+                      width: double.infinity,
+                      decoration: BoxDecoration(
+                        color: AppTheme.primaryColor.withValues(alpha: 0.08),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      padding: const EdgeInsets.all(8),
+                      child: ProductImage(path: product.image),
+                    ),
+                    if (!product.inStock)
+                      const Positioned(
+                        top: 6,
+                        left: 6,
+                        child: _Badge(label: 'Sold out', color: AppTheme.error),
+                      )
+                    else if (product.isNew)
+                      const Positioned(
+                        top: 6,
+                        left: 6,
+                        child: _Badge(label: 'New', color: AppTheme.primaryColor),
+                      ),
+                  ],
                 ),
               ),
-              const Icon(Icons.star_rounded, size: 16, color: AppTheme.primaryColor),
-              const SizedBox(width: 2),
-              Text(product.rating.toStringAsFixed(1), style: textTheme.labelMedium),
+              const SizedBox(height: 10),
+              Text(product.name, style: textTheme.titleSmall, maxLines: 1, overflow: TextOverflow.ellipsis),
+              const SizedBox(height: 2),
+              Text('${product.volume} · ${product.abv.toStringAsFixed(0)}% ABV', style: textTheme.bodySmall),
+              const SizedBox(height: 6),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      DummyData.formatPrice(product.price),
+                      style: textTheme.titleSmall?.copyWith(color: AppTheme.primaryColor, fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                  const Icon(Icons.star_rounded, size: 16, color: AppTheme.primaryColor),
+                  const SizedBox(width: 2),
+                  Text(product.rating.toStringAsFixed(1), style: textTheme.labelMedium),
+                ],
+              ),
             ],
           ),
-        ],
+        ),
       ),
     );
   }
@@ -116,13 +124,7 @@ class _Badge extends StatelessWidget {
 
 /// Pill-shaped category filter.
 class CategoryChip extends StatelessWidget {
-  const CategoryChip({
-    super.key,
-    required this.label,
-    required this.selected,
-    required this.onTap,
-    this.icon,
-  });
+  const CategoryChip({super.key, required this.label, required this.selected, required this.onTap, this.icon});
 
   final String label;
   final bool selected;
@@ -168,10 +170,11 @@ class CategoryChip extends StatelessWidget {
 
 /// Section title with an optional trailing action.
 class SectionHeader extends StatelessWidget {
-  const SectionHeader({super.key, required this.title, this.action});
+  const SectionHeader({super.key, required this.title, this.action, this.onActionTap});
 
   final String title;
   final String? action;
+  final VoidCallback? onActionTap;
 
   @override
   Widget build(BuildContext context) {
@@ -180,7 +183,10 @@ class SectionHeader extends StatelessWidget {
       children: [
         Expanded(child: Text(title, style: textTheme.titleLarge)),
         if (action != null)
-          Text(action!, style: textTheme.labelLarge?.copyWith(color: AppTheme.primaryColor)),
+          TextButton(
+            onPressed: onActionTap,
+            child: Text(action!, style: textTheme.labelLarge?.copyWith(color: AppTheme.primaryColor)),
+          ),
       ],
     );
   }
