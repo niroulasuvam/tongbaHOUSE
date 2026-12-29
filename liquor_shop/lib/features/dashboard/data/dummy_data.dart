@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Placeholder data for the Sprint 2 dashboard. Every tab reads from here
 /// until the real product, cart and profile APIs are connected in later

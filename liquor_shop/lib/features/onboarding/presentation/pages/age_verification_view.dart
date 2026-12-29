@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../../../theme/theme.dart';
 import '../../data/age_gate_storage.dart';
 import 'onboarding_view.dart';

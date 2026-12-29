@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../../../theme/theme.dart';
 
 /// Gold logo, app name and tagline shown at the top of login and signup.

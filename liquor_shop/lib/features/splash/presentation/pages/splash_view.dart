@@ -1,5 +1,5 @@
 import 'dart:async';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../../../theme/theme.dart';
 import '../../../onboarding/data/age_gate_storage.dart';
 import '../../../onboarding/presentation/pages/age_verification_view.dart';
